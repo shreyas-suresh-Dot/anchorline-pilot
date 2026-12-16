@@ -31,6 +31,11 @@ select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:
 .note{font-size:12px;color:var(--mut);margin-top:18px}
 svg text{font-size:11px;fill:#5b667a}
 .reason{max-width:420px}
+.status{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:var(--mut)}
+.status b{color:var(--ink)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#9aa5b8}.dot.on{background:#1aa35a;box-shadow:0 0 0 3px #1aa35a22}.dot.warn{background:#d08a00}
+.lead{font-size:16px;margin:0 0 14px;line-height:1.5}
+details summary{cursor:pointer;color:var(--acc);font-size:12px}details pre{white-space:pre-wrap;font:12px/1.4 inherit;margin:6px 0 0;color:var(--ink)}
+@media(max-width:720px){table{display:block;overflow-x:auto}td.reason{min-width:260px}header nav{margin-left:0}.big{font-size:22px}}
 </style>
 </head>
 <body>
@@ -47,7 +52,11 @@ const cls=n=>n>0?'up':n<0?'dn':'';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dt=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST':'-';
 
-function nav(v){ $('#nav').innerHTML=[['karthik','Karthik'],['family','Family'],['anand','Mr Anand']].map(([k,n])=>`<a href="#${k}" class="${v===k?'on':''}">${n}</a>`).join('')+'<a href="#">Switch view</a>'; }
+function nav(v){ $('#nav').innerHTML=[['karthik','Karthik'],['family','Family'],['anand','Mr Anand']].map(([k,n])=>`<a href="#${k}" class="${v===k?'on':''}">${n}</a>`).join('')+'<a href="#">All views</a>'; }
+const tm=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',hour:'2-digit',minute:'2-digit'})+' IST':'-';
+function status(d){const m=d.market;const fresh=d.last_check&&(Date.now()-new Date(d.last_check))<45*60e3;
+ const mk=m?(m.is_open?`<span><span class="dot on"></span><b>US market open</b> &middot; closes ${tm(m.next_close)}</span>`:`<span><span class="dot"></span><b>US market closed</b> &middot; opens ${tm(m.next_open)}</span>`):'';
+ return `<div class="status">${mk}<span><span class="dot ${d.paused?'warn':'on'}"></span><b>${d.paused?'Buying paused by instruction':'Running automatically'}</b></span><span>Last automatic check: <b>${d.last_check?dt(d.last_check):'not yet'}</b></span><span style="margin-left:auto">Page refreshes every minute</span></div>`;}
 
 function chart(pts,start){
   if(!pts||pts.length<2) return '<p class="mut">The chart appears once the market has been open for a few minutes.</p>';
@@ -63,7 +72,7 @@ function chart(pts,start){
   <path d="${d}" fill="none" stroke="#0b5d7a" stroke-width="2"/>
   <text x="${P.l}" y="${H-6}">${new Date(x0).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</text><text x="${W-P.r}" y="${H-6}" text-anchor="end">${new Date(x1).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</text></svg>`;
 }
-function kpis(d,extra=''){const a=d.account,s=d.stats;return `<div class="grid">
+function kpis(d,extra=''){const a=d.account,s=d.stats;return status(d)+`<div class="grid">
  <div class="card"><h3>Portfolio value</h3><div class="big">${usd(a.equity)}</div><div class="${cls(a.pnl)}">${usd(a.pnl)} (${pc(a.return_pct)}) since start</div></div>
  <div class="card"><h3>Since last close</h3><div class="big ${cls(a.day_change)}">${usd(a.day_change)}</div><div class="mut">Cash ${usd(a.cash)}</div></div>
  <div class="card"><h3>Completed trades</h3><div class="big">${s.completed} <small class="mut">/ ${s.target} needed</small></div><div class="mut">${s.open} open &middot; win rate ${s.win_rate==null?'-':s.win_rate.toFixed(0)+'%'}</div></div>
@@ -80,14 +89,16 @@ function home(){ nav(''); $('#app').innerHTML=`<h2 style="margin:24px 0 0">Choos
 async function load(v,fam){const r=await fetch(`/api/data?view=${v}${fam?'&family='+fam:''}`);const d=await r.json();if(d.error)throw new Error(d.error);return d;}
 
 async function anand(){ const d=await load('anand');
- $('#app').innerHTML=kpis(d)+`<section class="grid">
+ const a=d.account,s=d.stats;
+ const lead=`The portfolio is worth <b>${usd(a.equity)}</b>, <b class="${cls(a.pnl)}">${a.pnl>=0?'up':'down'} ${usd(Math.abs(a.pnl))} (${pc(a.return_pct)})</b> since the pilot started. ${s.completed?`${s.completed} trade${s.completed>1?'s':''} completed, ${s.wins} made money.`:'No trade has completed yet.'} ${s.open?`${s.open} position${s.open>1?'s are':' is'} open now.`:'Nothing is held right now.'}`;
+ $('#app').innerHTML=status(d)+`<p class="lead">${lead}</p>`+kpis(d).replace(status(d),'')+`<section class="grid">
  <div class="card"><h3>Best trade</h3>${d.best?`<b>${esc(d.best.symbol)}</b> <span class="up">${usd(d.best.pnl)} (${pc(d.best.pnl_pct)})</span>`:'<span class="mut">No closed trades yet</span>'}</div>
  <div class="card"><h3>Worst trade</h3>${d.worst?`<b>${esc(d.worst.symbol)}</b> <span class="dn">${usd(d.worst.pnl)} (${pc(d.worst.pnl_pct)})</span>`:'<span class="mut">No closed trades yet</span>'}</div>
  <div class="card"><h3>Open positions</h3>${d.open.length?d.open.map(o=>`${esc(o.symbol)} <span class="${cls(o.unrealized_pct)}">${pc(o.unrealized_pct)}</span>`).join(' &middot; '):'<span class="mut">None right now</span>'}</div></section>
  <p class="note">Updated ${dt(d.as_of)}. The system follows the committee's rules: at most 10% in one stock, every position sold within 3 trading days, every trade backed by a specific news event.</p>`; }
 
 async function family(){ const sel=+(sessionStorage.fam||1); const d=await load('family',sel); const f=d.family;
- $('#app').innerHTML=`<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><b>${esc(f.name)}</b><span class="mut">Contact: ${esc(f.contact)}</span><span style="margin-left:auto">View family: <select id="fs">${d.families.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span></div>
+ $('#app').innerHTML=status(d)+`<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap"><b style="font-size:17px">${esc(f.name)}</b><span class="mut">Point of contact: ${esc(f.contact)}</span><span style="margin-left:auto" class="mut">Showing family: <select id="fs">${d.families.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span></div>
  <div class="grid"><div class="card"><h3>Your share of the portfolio</h3><div class="big">${f.share_pct}%</div><div class="mut">Invested ${usd(f.invested)}</div></div>
  <div class="card"><h3>Current value</h3><div class="big">${usd(f.value)}</div><div class="${cls(f.pnl)}">${usd(f.pnl)} (${pc(d.account.return_pct)})</div></div>
  <div class="card"><h3>Realised from closed trades</h3><div class="big ${cls(f.realised)}">${usd(f.realised)}</div><div class="mut">${d.stats.completed} trades closed</div></div></div>
@@ -105,8 +116,9 @@ async function karthik(){ const d=await load('karthik'); const todayCost=d.costs
  <section><h2>Source trust (learned from outcomes)</h2><table><tr><th>Source</th><th>Trust weight</th><th>Wins / trades</th><th>Avg result</th></tr>${d.sources.map(s=>`<tr><td>${esc(s.key)}</td><td><b>${s.w}</b></td><td>${s.wins}/${s.n}</td><td class="${cls(s.sum_pnl_pct)}">${pc(s.sum_pnl_pct/s.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No source has a closed trade yet; every source starts at trust 1.0.</td></tr>'}</table></section>
  <section><h2>Cost of running the system, per day</h2><table><tr><th>Day</th><th>AI calls</th><th>Tokens in / out</th><th>AI cost</th><th>Hosting + data</th><th>Total</th></tr>${d.costs.map(c=>`<tr><td>${c.day}</td><td>${c.calls}</td><td>${c.in_tokens.toLocaleString()} / ${c.out_tokens.toLocaleString()}</td><td>$${c.usd.toFixed(4)}</td><td>$0.00 (free tiers)</td><td><b>$${c.total_usd.toFixed(4)}</b></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No AI calls yet.</td></tr>'}</table><p class="note">AI cost is an estimate from list prices (${esc(d.costs.length?d.costs[d.costs.length-1].model:'gemini')}).</p></section>
  <section><h2>Rules in force</h2><div class="card">Max ${r.max_position_pct}% per stock (committee cap 10%) &middot; sell within ${r.hold_days} trading day(s) (committee cap 3) &middot; take-profit ${r.take_profit_pct}% &middot; stop ${r.stop_loss_pct}% &middot; cash reserve ${r.cash_reserve_pct}% &middot; min confidence ${r.min_confidence}${r.paused?' &middot; <b class="dn">BUYING PAUSED</b>':''}${r.blocked_symbols.length?'<br>Blocked: '+esc(r.blocked_symbols.join(', ')):''}${r.extra_instructions.length?'<br>Standing instructions: '+esc(r.extra_instructions.join(' | ')):''}</div></section>
- <section><h2>Emails handled</h2><table><tr><th>Received</th><th>From</th><th>Subject</th><th>Outcome</th></tr>${d.emails.map(e=>`<tr><td>${dt(e.received)}</td><td>${esc(e.from)}</td><td>${esc(e.subject)}</td><td>${esc(e.status)}${e.applied&&e.applied.length?'<br><small>'+esc(e.applied.join('; '))+'</small>':''}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No emails yet.</td></tr>'}</table></section>
- <section><h2>System log (latest checks)</h2><table><tr><th>Time</th><th>Kind</th><th>What happened / why nothing happened</th></tr>${d.logs.map(l=>`<tr><td>${dt(l.ts)}</td><td>${esc(l.kind)}</td><td>${(l.actions||[]).map(a=>`<b>${esc(a.type)} ${esc(a.symbol)}</b>`).join(', ')} ${esc(l.quiet_reason||'')} <small class="mut">${esc((l.notes||[]).join(' '))}</small></td></tr>`).join('')}</table></section>
+ <section><h2>Emails handled</h2><table><tr><th>Received</th><th>From</th><th>Subject</th><th>Outcome</th></tr>${d.emails.map(e=>`<tr><td>${dt(e.received)}</td><td>${esc(e.from)}</td><td>${esc(e.subject)}</td><td>${esc(e.status.replace(/_/g,' '))}${e.applied&&e.applied.length?'<br><small>'+esc(e.applied.join('; '))+'</small>':''}${e.reply?`<details><summary>System's reply</summary><pre>${esc(e.reply)}</pre></details>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No emails yet. Instructions from the investment head are checked every 10 minutes.</td></tr>'}</table></section>
+ <section><h2>Evening reports sent</h2><table><tr><th>Sent</th><th>To</th><th>Subject</th></tr>${d.reports.map(r=>`<tr><td>${dt(r.ts)}</td><td>${esc(r.to)}</td><td>${esc(r.subject)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">The first report goes out at 7:30 pm IST, before the US open.</td></tr>'}</table></section>
+ <section><h2>System log (latest checks)</h2><table><tr><th>Time</th><th>Kind</th><th>What happened / why nothing happened</th></tr>${d.logs.map(l=>`<tr><td>${dt(l.ts)}</td><td>${esc(l.kind)}</td><td>${(l.actions||[]).map(a=>`<b>${esc(a.type)} ${esc(a.symbol)}</b>`).join(', ')} ${esc(l.quiet_reason||'')} <small class="mut">${esc((l.notes||[]).join(' '))}</small>${l.error?` <span class="dn">${esc(l.error)}</span>`:''}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">No checks yet. Scans run every 30 minutes while the US market is open (8:05 pm to 1:05 am IST).</td></tr>'}</table></section>
  <p class="note">Updated ${dt(d.as_of)} &middot; reports sent: ${d.reports.length}. Paper trading only; not investment advice.</p>`; }
 
 async function route(){ const v=location.hash.slice(1); nav(v);
