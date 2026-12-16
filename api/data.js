@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
     });
     const wins = closed.filter(t => t.pnl > 0).length;
     const realised = closed.reduce((s, t) => s + t.pnl, 0);
-    const chart = hist && hist.timestamp ? hist.timestamp.map((t, i) => ({ t: t * 1000, v: hist.equity[i] })).filter(p => p.v != null) : [];
+    const chart = hist && hist.timestamp ? hist.timestamp.map((t, i) => ({ t: t * 1000, v: hist.equity[i] })).filter(p => p.v != null && p.v > 0) : [];
     const base = {
       view, as_of: new Date().toISOString(),
       account: { equity, cash: +acct.cash, starting: STARTING, return_pct: (equity / STARTING - 1) * 100, pnl: equity - STARTING, day_change: equity - +acct.last_equity, status: acct.status },
