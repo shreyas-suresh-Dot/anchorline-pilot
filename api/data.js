@@ -10,10 +10,11 @@ module.exports = async (req, res) => {
   const view = (req.query && req.query.view) || 'anand';
   const famId = Number((req.query && req.query.family) || 1);
   try {
-    const [acct, positions, hist, trades, sources, costs, rules] = await Promise.all([
+    const [acct, positions, hist, trades, sources, costs, rules, clock, logs] = await Promise.all([
       A.account(), A.positions(), A.history('1W', '15Min').catch(() => null),
-      db.list('trades'), db.list('sources'), db.list('costs'), R.getRules()
+      db.list('trades'), db.list('sources'), db.list('costs'), R.getRules(), A.clock().catch(() => null), db.list('log')
     ]);
+    logs.sort((a, b) => b.ts.localeCompare(a.ts));
     const equity = +acct.equity;
     const closed = trades.filter(t => t.status === 'closed' && t.pnl != null);
     const open = trades.filter(t => t.status === 'open' || t.status === 'pending').map(t => {
@@ -27,7 +28,9 @@ module.exports = async (req, res) => {
       view, as_of: new Date().toISOString(),
       account: { equity, cash: +acct.cash, starting: STARTING, return_pct: (equity / STARTING - 1) * 100, pnl: equity - STARTING, day_change: equity - +acct.last_equity, status: acct.status },
       stats: { completed: closed.length, open: open.length, wins, losses: closed.length - wins, win_rate: closed.length ? wins / closed.length * 100 : null, realised, target: 20 },
-      chart
+      chart,
+      market: clock ? { is_open: clock.is_open, next_open: clock.next_open, next_close: clock.next_close } : null,
+      last_check: logs.length ? logs[0].ts : null, paused: !!rules.paused
     };
     const slim = t => ({ id: t._id, symbol: t.symbol, qty: t.qty, status: t.status, entry_ts: t.entry_ts, entry_price: t.entry_price, exit_ts: t.exit_ts, exit_price: t.exit_price, pnl: t.pnl, pnl_pct: t.pnl_pct, exit_reason: t.exit_reason });
     if (view === 'anand') {
@@ -44,14 +47,14 @@ module.exports = async (req, res) => {
         open: open.map(t => ({ symbol: t.symbol, qty: t.qty, entry_price: t.entry_price, family_value: (t.current_price || t.entry_price) * t.qty * k, unrealized_pct: t.unrealized_pct }))
       });
     }
-    const [logs, emails, reports, eq] = await Promise.all([db.list('log'), db.list('emails'), db.list('reports'), db.list('equity')]);
+    const [emails, reports, eq] = await Promise.all([db.list('emails'), db.list('reports'), db.list('equity')]);
     const infra = 0;
     return send(res, {
       ...base, rules,
       open, trades: [...trades].sort((a, b) => (b.created_ts || '').localeCompare(a.created_ts || '')),
       sources: sources.sort((a, b) => b.w - a.w),
       costs: costs.sort((a, b) => a.day.localeCompare(b.day)).map(c => ({ ...c, infra_usd: infra, total_usd: c.usd + infra })),
-      logs: logs.sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 40).map(l => ({ ts: l.ts, kind: l.kind, notes: l.notes, quiet_reason: l.quiet_reason, actions: l.actions, equity: l.equity, error: l.error, news_considered: l.news_considered })),
+      logs: logs.slice(0, 40).map(l => ({ ts: l.ts, kind: l.kind, notes: l.notes, quiet_reason: l.quiet_reason, actions: l.actions, equity: l.equity, error: l.error, news_considered: l.news_considered })),
       emails: emails.sort((a, b) => (b.received || '').localeCompare(a.received || '')).slice(0, 30).map(e => ({ from: e.from, subject: e.subject, received: e.received, status: e.status, intent: e.intent, applied: e.applied, rejected: e.rejected, reply: e.reply })),
       reports: reports.sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 10),
       equity_points: eq.length
