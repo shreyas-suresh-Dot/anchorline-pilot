@@ -13,11 +13,23 @@ body{margin:0;font:14px/1.5 "Inter",system-ui,"Segoe UI",Arial,sans-serif;color:
  background-size:auto,auto,40px 40px,40px 40px;background-attachment:fixed}
 header{position:sticky;top:0;z-index:5;background:rgba(5,7,15,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
-header h1:before{content:"";width:22px;height:22px;border-radius:7px;background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc));box-shadow:0 0 18px rgba(34,211,238,.55)}
+header h1:before{content:"";width:22px;height:22px;border-radius:7px;background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc))}
 header small{color:var(--mut);font-weight:500;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 header nav{margin-left:auto;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(17,24,43,.5)}
 header a{color:var(--mut);text-decoration:none;padding:6px 14px;border-radius:9px;font-size:13px;transition:.2s}
-header a:hover{color:var(--ink)}header a.on{color:#04121a;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 16px rgba(34,211,238,.35);font-weight:600}
+header a:hover{color:var(--ink)}header a.on{color:#04121a;background:linear-gradient(90deg,var(--acc),var(--acc2));font-weight:600}
+.xbar{display:flex;height:22px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:rgba(5,7,15,.5);position:relative}
+.xbar span{display:block;height:100%;border-right:1px solid rgba(5,7,15,.8)}
+.xbar .res{position:absolute;top:-3px;bottom:-3px;width:2px;background:#facc15}
+.xrow{display:grid;grid-template-columns:70px 1fr 64px;gap:10px;align-items:center;margin-top:8px;font:12px var(--mono)}
+.xtrack{position:relative;height:8px;border-radius:99px;background:rgba(120,150,255,.1)}
+.xtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.xtrack b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--dn)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font:12px var(--mono);color:var(--mut)}
+.legend em{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}
+.tl .ev{position:relative;margin-bottom:14px}.tl .ev:before{content:"";position:absolute;left:-23px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--acc)}
+.chg{font:12px var(--mono);color:var(--mut)}.chg s{color:var(--dn);text-decoration:line-through}.chg ins{color:var(--up);text-decoration:none}
 main{max-width:1140px;margin:22px auto 40px;padding:0 16px;animation:in .45s ease}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
@@ -38,7 +50,7 @@ tbody tr,table tr{transition:background .15s}table tr:hover td{background:rgba(3
 a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 .roles{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:30px}
 .role{position:relative;background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:26px;text-decoration:none;color:var(--ink);display:block;transition:.25s}
-.role:hover{border-color:rgba(34,211,238,.55);box-shadow:0 0 0 1px rgba(34,211,238,.25),0 10px 40px rgba(34,211,238,.15);transform:translateY(-3px);text-decoration:none}
+.role:hover{border-color:rgba(34,211,238,.55);transform:translateY(-3px);text-decoration:none}
 .role b{font-size:17px}.role p{color:var(--mut);margin:8px 0 0}
 select{padding:7px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;background:var(--card2);color:var(--ink)}
 .note{font-size:12px;color:var(--mut);margin-top:22px}
@@ -101,6 +113,13 @@ function kpis(d,extra=''){const a=d.account,s=d.stats;return status(d)+`<div cla
  <div class="card"><h3>Realised P&amp;L</h3><div class="big ${cls(s.realised)}">${usd(s.realised)}</div><div class="mut">${s.wins} wins / ${s.losses} losses</div></div>${extra}</div>
  <section><h2>Portfolio progress (last week)</h2><div class="card">${chart(d.chart,a.starting)}</div></section>`;}
 
+const PAL=['#22d3ee','#a78bfa','#34d399','#60a5fa','#f472b6','#facc15','#2dd4bf','#c084fc','#38bdf8','#fb923c'];
+function exposure(d){const x=d.exposure;if(!x)return '';const P=x.positions,top=P.length?P[0].pct:0;
+ const bar=P.map((p,i)=>`<span title="${esc(p.symbol)} ${p.pct.toFixed(1)}%" style="width:${p.pct}%;background:${PAL[i%PAL.length]}"></span>`).join('')+`<span title="Cash ${x.cash_pct.toFixed(1)}%" style="width:${Math.max(0,x.cash_pct)}%;background:rgba(139,151,184,.25)"></span><i class="res" style="left:${100-x.reserve_pct}%" title="Cash reserve ${x.reserve_pct}%"></i>`;
+ const rows=P.map(p=>`<div class="xrow"><b>${esc(p.symbol)}</b><div class="xtrack"><i style="width:${Math.min(100,p.pct/12*100)}%"></i><b style="left:${x.hard_cap_pct/12*100}%" title="Committee cap ${x.hard_cap_pct}%"></b></div><span class="${p.pct>x.hard_cap_pct?'dn':''}">${p.pct.toFixed(1)}%</span></div>`).join('');
+ return `<section><h2>Where the money is (live)</h2><div class="card"><div class="xbar">${bar}</div>
+ <div class="legend">${P.map((p,i)=>`<span><em style="background:${PAL[i%PAL.length]}"></em>${esc(p.symbol)} ${p.pct.toFixed(1)}%</span>`).join('')}<span><em style="background:rgba(139,151,184,.4)"></em>Cash ${x.cash_pct.toFixed(1)}%</span><span><em style="background:#facc15"></em>Reserve line ${x.reserve_pct}%</span></div>
+ ${rows?`<div style="margin-top:12px">${rows}</div><p class="note" style="margin-top:8px">Red line = committee cap of ${x.hard_cap_pct}% per stock. Largest holding now: ${top.toFixed(1)}%. Cash is ${x.cash_pct>=x.reserve_pct?'above':'<b class="dn">below</b>'} the ${x.reserve_pct}% reserve.</p>`:'<p class="note" style="margin-top:8px">Fully in cash right now.</p>'}</div></section>`;}
 function home(){ nav(''); $('#app').innerHTML=`<h2 style="margin:24px 0 0">Choose your view</h2><p class="mut">Anchorline Capital pilot dashboard: $100,000 paper portfolio, news-driven, fully automatic.</p>
 <div class="roles">
 <a class="role" href="#karthik"><b>Karthik - Investment head</b><p>Every trade, its reason and news link, source trust, rules in force, emails handled and the daily cost of running the system.</p></a>
@@ -113,7 +132,7 @@ async function load(v,fam){const r=await fetch(`/api/data?view=${v}${fam?'&famil
 async function anand(){ const d=await load('anand');
  const a=d.account,s=d.stats;
  const lead=`The portfolio is worth <b>${usd(a.equity)}</b>, <b class="${cls(a.pnl)}">${a.pnl>=0?'up':'down'} ${usd(Math.abs(a.pnl))} (${pc(a.return_pct)})</b> since the pilot started. ${s.completed?`${s.completed} trade${s.completed>1?'s':''} completed, ${s.wins} made money.`:'No trade has completed yet.'} ${s.open?`${s.open} position${s.open>1?'s are':' is'} open now.`:'Nothing is held right now.'}`;
- $('#app').innerHTML=status(d)+`<p class="lead">${lead}</p>`+kpis(d).replace(status(d),'')+`<section class="grid">
+ $('#app').innerHTML=status(d)+`<p class="lead">${lead}</p>`+kpis(d).replace(status(d),'')+exposure(d)+`<section class="grid">
  <div class="card"><h3>Best trade</h3>${d.best?`<b>${esc(d.best.symbol)}</b> <span class="up">${usd(d.best.pnl)} (${pc(d.best.pnl_pct)})</span>`:'<span class="mut">No closed trades yet</span>'}</div>
  <div class="card"><h3>Worst trade</h3>${d.worst?`<b>${esc(d.worst.symbol)}</b> <span class="dn">${usd(d.worst.pnl)} (${pc(d.worst.pnl_pct)})</span>`:'<span class="mut">No closed trades yet</span>'}</div>
  <div class="card"><h3>Open positions</h3>${d.open.length?d.open.map(o=>`${esc(o.symbol)} <span class="${cls(o.unrealized_pct)}">${pc(o.unrealized_pct)}</span>`).join(' &middot; '):'<span class="mut">None right now</span>'}</div></section>
@@ -132,12 +151,14 @@ async function family(){ const sel=+(sessionStorage.fam||1); const d=await load(
 
 async function karthik(){ const d=await load('karthik'); const todayCost=d.costs.length?d.costs[d.costs.length-1]:null; const tot=d.costs.reduce((s,c)=>s+c.total_usd,0);
  const r=d.rules;
- $('#app').innerHTML=kpis(d,`<div class="card"><h3>Cost to run (latest day)</h3><div class="big">$${todayCost?todayCost.total_usd.toFixed(4):'0.0000'}</div><div class="mut">Total $${tot.toFixed(4)} &middot; AI only; hosting/data on free tiers</div></div>`)+`
+ $('#app').innerHTML=kpis(d,`<div class="card"><h3>Cost to run (latest day)</h3><div class="big">$${todayCost?todayCost.total_usd.toFixed(4):'0.0000'}</div><div class="mut">Total $${tot.toFixed(4)} &middot; AI only; hosting/data on free tiers</div></div>`)+exposure(d)+`
  <section><h2>Open positions</h2><table><tr><th>Stock</th><th>Qty</th><th>Entry</th><th>Now</th><th>Move</th><th>Reason &amp; news</th></tr>${d.open.map(t=>`<tr><td><b>${esc(t.symbol)}</b> <span class="pill open">${t.status}</span></td><td>${t.qty}</td><td>${px(t.entry_price)}</td><td>${px(t.current_price)}</td><td class="${cls(t.unrealized_pct)}">${pc(t.unrealized_pct)}</td><td class="reason">${esc(t.reason)}<br><a href="${esc(t.news_url)}" target="_blank" rel="noopener">${esc(t.headline)}</a></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No open positions.</td></tr>'}</table></section>
  <section><h2>Every trade (${d.trades.length})</h2><table><tr><th>Opened</th><th>Stock</th><th>Entry &rarr; exit</th><th>Result</th><th>Why (written reason) and news source</th><th>Learning</th></tr>${d.trades.map(t=>`<tr><td>${dt(t.created_ts)}</td><td><b>${esc(t.symbol)}</b> x${t.qty}<br><span class="pill ${t.status==='closed'?'closed':t.status==='open'?'open':''}">${t.status}</span></td><td>${px(t.entry_price)}${t.exit_price?' &rarr; '+px(t.exit_price):''}<br><small class="mut">${esc(t.exit_reason||'')}</small></td><td class="${cls(t.pnl)}">${t.pnl!=null?usd(t.pnl)+'<br>'+pc(t.pnl_pct):'-'}</td><td class="reason">${esc(t.reason)}<br><small>conf ${t.confidence} &times; trust ${t.source_trust} &middot; ${esc(t.source)}</small><br><a href="${esc(t.news_url)}" target="_blank" rel="noopener">${esc(t.headline)}</a></td><td><small>${esc(t.lesson||'')}</small></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No trades yet.</td></tr>'}</table></section>
  <section><h2>Source trust (learned from outcomes)</h2><table><tr><th>Source</th><th>Trust weight</th><th>Wins / trades</th><th>Avg result</th></tr>${d.sources.map(s=>`<tr><td>${esc(s.key)}</td><td><b>${s.w}</b></td><td>${s.wins}/${s.n}</td><td class="${cls(s.sum_pnl_pct)}">${pc(s.sum_pnl_pct/s.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No source has a closed trade yet; every source starts at trust 1.0.</td></tr>'}</table></section>
  <section><h2>Cost of running the system, per day</h2><table><tr><th>Day</th><th>AI calls</th><th>Tokens in / out</th><th>AI cost</th><th>Hosting + data</th><th>Total</th></tr>${d.costs.map(c=>`<tr><td>${c.day}</td><td>${c.calls}</td><td>${c.in_tokens.toLocaleString()} / ${c.out_tokens.toLocaleString()}</td><td>$${c.usd.toFixed(4)}</td><td>$0.00 (free tiers)</td><td><b>$${c.total_usd.toFixed(4)}</b></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No AI calls yet.</td></tr>'}</table><p class="note">AI cost is an estimate from list prices (${esc(d.costs.length?d.costs[d.costs.length-1].model:'gemini')}).</p></section>
  <section><h2>Rules in force</h2><div class="card">Max ${r.max_position_pct}% per stock (committee cap 10%) &middot; sell within ${r.hold_days} trading day(s) (committee cap 3) &middot; take-profit ${r.take_profit_pct}% &middot; stop ${r.stop_loss_pct}% &middot; cash reserve ${r.cash_reserve_pct}% &middot; min confidence ${r.min_confidence}${r.paused?' &middot; <b class="dn">BUYING PAUSED</b>':''}${r.blocked_symbols.length?'<br>Blocked: '+esc(r.blocked_symbols.join(', ')):''}${r.extra_instructions.length?'<br>Standing instructions: '+esc(r.extra_instructions.join(' | ')):''}</div></section>
+ <section><h2>Rule changes from emails (timeline)</h2><div class="card">${d.rulechanges.length?'<div class="tl">'+d.rulechanges.map(c=>`<div class="ev"><b>${dt(c.ts)}</b> <span class="mut">&middot; ${esc(c.from)} &middot; &ldquo;${esc(c.subject)}&rdquo;</span>
+  <div style="margin:4px 0">${esc(c.applied.join('; '))}</div>${(c.diff||[]).map(x=>`<div class="chg">${esc(x.key.replace(/_/g,' '))}: <s>${esc(JSON.stringify(x.before))}</s> &rarr; <ins>${esc(JSON.stringify(x.after))}</ins></div>`).join('')}${c.rejected&&c.rejected.length?`<div class="chg dn">Not applied: ${esc(c.rejected.join('; '))}</div>`:''}</div>`).join('')+'</div>':'<span class="mut">No rule changes yet. When the investment head emails a change, it appears here with the rules before and after, and the system follows it from then on.</span>'}</div></section>
  <section><h2>Emails handled</h2><table><tr><th>Received</th><th>From</th><th>Subject</th><th>Outcome</th></tr>${d.emails.map(e=>`<tr><td>${dt(e.received)}</td><td>${esc(e.from)}</td><td>${esc(e.subject)}</td><td>${esc(e.status.replace(/_/g,' '))}${e.applied&&e.applied.length?'<br><small>'+esc(e.applied.join('; '))+'</small>':''}${e.reply?`<details><summary>System's reply</summary><pre>${esc(e.reply)}</pre></details>`:''}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No emails yet. Instructions from the investment head are checked every 10 minutes.</td></tr>'}</table></section>
  <section><h2>Evening reports sent</h2><table><tr><th>Sent</th><th>To</th><th>Subject</th></tr>${d.reports.map(r=>`<tr><td>${dt(r.ts)}</td><td>${esc(r.to)}</td><td>${esc(r.subject)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">The first report goes out at 7:30 pm IST, before the US open.</td></tr>'}</table></section>
  <section><h2>System log (latest checks)</h2><table><tr><th>Time</th><th>Kind</th><th>What happened / why nothing happened</th></tr>${d.logs.map(l=>`<tr><td>${dt(l.ts)}</td><td>${esc(l.kind)}</td><td>${(l.actions||[]).map(a=>`<b>${esc(a.type)} ${esc(a.symbol)}</b>`).join(', ')} ${esc(l.quiet_reason||'')} <small class="mut">${esc((l.notes||[]).join(' '))}</small>${l.error?` <span class="dn">${esc(l.error)}</span>`:''}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">No checks yet. Scans run every 30 minutes while the US market is open (8:05 pm to 1:05 am IST).</td></tr>'}</table></section>
