@@ -5,36 +5,54 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anchorline Capital - News-Driven Pilot</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#14213d;--mut:#5b667a;--line:#e3e7ee;--acc:#0b5d7a;--up:#117a3d;--dn:#b3261e}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;font-weight:600}header small{color:#b9c3d6}
-header nav{margin-left:auto;display:flex;gap:6px}
-header a{color:#cfe3ee;text-decoration:none;padding:6px 12px;border-radius:6px;font-size:13px}
-header a.on,header a:hover{background:#ffffff22;color:#fff}
-main{max-width:1100px;margin:18px auto;padding:0 16px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.card h3{margin:0 0 6px;font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.big{font-size:26px;font-weight:700}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
-section{margin-top:18px}section>h2{font-size:15px;margin:0 0 8px}
-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
-th{background:#f0f3f8;color:var(--mut);font-weight:600;font-size:12px}tr:last-child td{border-bottom:0}
-.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:#e7eef6;color:var(--acc)}
-.pill.open{background:#fff4d6;color:#8a5a00}.pill.closed{background:#e4f4ea;color:var(--up)}
-a{color:var(--acc)}
-.roles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:30px}
-.role{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;text-decoration:none;color:var(--ink);display:block}
-.role:hover{border-color:var(--acc);box-shadow:0 2px 10px #0b5d7a22}.role b{font-size:17px}.role p{color:var(--mut);margin:6px 0 0}
-select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
-.note{font-size:12px;color:var(--mut);margin-top:18px}
-svg text{font-size:11px;fill:#5b667a}
-.reason{max-width:420px}
-.status{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:var(--mut)}
-.status b{color:var(--ink)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#9aa5b8}.dot.on{background:#1aa35a;box-shadow:0 0 0 3px #1aa35a22}.dot.warn{background:#d08a00}
-.lead{font-size:16px;margin:0 0 14px;line-height:1.5}
-details summary{cursor:pointer;color:var(--acc);font-size:12px}details pre{white-space:pre-wrap;font:12px/1.4 inherit;margin:6px 0 0;color:var(--ink)}
+:root{--bg:#05070f;--card:rgba(17,24,43,.62);--card2:rgba(23,32,58,.75);--ink:#e6edff;--mut:#8b97b8;--line:rgba(120,150,255,.16);--acc:#22d3ee;--acc2:#a78bfa;--up:#34d399;--dn:#fb7185;--mono:ui-monospace,"JetBrains Mono","Cascadia Code",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 "Inter",system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;
+ background-image:radial-gradient(900px 500px at 85% -10%,rgba(167,139,250,.18),transparent 60%),radial-gradient(800px 500px at -10% 10%,rgba(34,211,238,.14),transparent 60%),
+ linear-gradient(rgba(120,150,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,255,.05) 1px,transparent 1px);
+ background-size:auto,auto,40px 40px,40px 40px;background-attachment:fixed}
+header{position:sticky;top:0;z-index:5;background:rgba(5,7,15,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+header h1:before{content:"";width:22px;height:22px;border-radius:7px;background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc));box-shadow:0 0 18px rgba(34,211,238,.55)}
+header small{color:var(--mut);font-weight:500;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+header nav{margin-left:auto;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:rgba(17,24,43,.5)}
+header a{color:var(--mut);text-decoration:none;padding:6px 14px;border-radius:9px;font-size:13px;transition:.2s}
+header a:hover{color:var(--ink)}header a.on{color:#04121a;background:linear-gradient(90deg,var(--acc),var(--acc2));box-shadow:0 0 16px rgba(34,211,238,.35);font-weight:600}
+main{max-width:1140px;margin:22px auto 40px;padding:0 16px;animation:in .45s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card{position:relative;background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:16px 18px;overflow:hidden}
+.card:before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,rgba(34,211,238,.6),rgba(167,139,250,.6),transparent)}
+.card h3{margin:0 0 8px;font:600 10.5px/1.2 var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.14em}
+.big{font:700 27px/1.15 var(--mono);letter-spacing:-.02em;text-shadow:0 0 22px rgba(34,211,238,.25)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}.big.up{text-shadow:0 0 22px rgba(52,211,153,.35)}.big.dn{text-shadow:0 0 22px rgba(251,113,133,.35)}
+section{margin-top:24px}section>h2{font:600 12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--acc);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+section>h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+td{font-variant-numeric:tabular-nums}
+th{background:rgba(34,211,238,.05);color:var(--mut);font:600 10.5px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.12em}tr:last-child td{border-bottom:0}
+tbody tr,table tr{transition:background .15s}table tr:hover td{background:rgba(34,211,238,.04)}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font:600 10.5px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;background:rgba(34,211,238,.12);color:var(--acc);border:1px solid rgba(34,211,238,.3)}
+.pill.open{background:rgba(250,204,21,.1);color:#facc15;border-color:rgba(250,204,21,.3)}.pill.closed{background:rgba(52,211,153,.1);color:var(--up);border-color:rgba(52,211,153,.3)}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.roles{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:30px}
+.role{position:relative;background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:26px;text-decoration:none;color:var(--ink);display:block;transition:.25s}
+.role:hover{border-color:rgba(34,211,238,.55);box-shadow:0 0 0 1px rgba(34,211,238,.25),0 10px 40px rgba(34,211,238,.15);transform:translateY(-3px);text-decoration:none}
+.role b{font-size:17px}.role p{color:var(--mut);margin:8px 0 0}
+select{padding:7px 10px;border:1px solid var(--line);border-radius:9px;font-size:13px;background:var(--card2);color:var(--ink)}
+.note{font-size:12px;color:var(--mut);margin-top:22px}
+svg text{font:11px var(--mono);fill:#8b97b8}
+.reason{max-width:420px;color:#cbd5f5}
+.status{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:16px;font:12px/1.4 var(--mono);color:var(--mut)}
+.status b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:#5b6785;vertical-align:1px}
+.dot.on{background:var(--up);box-shadow:0 0 10px var(--up);animation:pulse 1.8s infinite}.dot.warn{background:#facc15;box-shadow:0 0 10px #facc15}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.lead{font-size:17px;margin:0 0 16px;line-height:1.55;color:#cbd5f5}.lead b{color:var(--ink)}
+details summary{cursor:pointer;color:var(--acc);font-size:12px}details pre{white-space:pre-wrap;font:12px/1.45 var(--mono);margin:6px 0 0;color:#cbd5f5;background:rgba(5,7,15,.5);padding:10px;border-radius:10px;border:1px solid var(--line)}
+small{color:inherit}h2{font-weight:600}
+::selection{background:rgba(34,211,238,.3)}
 @media(max-width:720px){table{display:block;overflow-x:auto}td.reason{min-width:260px}header nav{margin-left:0}.big{font-size:22px}}
 </style>
 </head>
@@ -67,9 +85,12 @@ function chart(pts,start){
   const d=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('');
   const ticks=[0,.5,1].map(f=>y0-pad+f*((y1+pad)-(y0-pad)));
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Portfolio value over time">
-  ${ticks.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3e7ee"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end">${usd(v).replace('.00','')}</text>`).join('')}
-  <line x1="${P.l}" x2="${W-P.r}" y1="${Y(start)}" y2="${Y(start)}" stroke="#9aa5b8" stroke-dasharray="4 4"/><text x="${W-P.r}" y="${Y(start)-4}" text-anchor="end">start $100,000</text>
-  <path d="${d}" fill="none" stroke="#0b5d7a" stroke-width="2"/>
+  <defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient>
+  <filter id="gl"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <path d="${d}L${X(x1).toFixed(1)},${H-P.b}L${X(x0).toFixed(1)},${H-P.b}Z" fill="url(#gf)"/>
+  ${ticks.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(120,150,255,.12)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end">${usd(v).replace('.00','')}</text>`).join('')}
+  <line x1="${P.l}" x2="${W-P.r}" y1="${Y(start)}" y2="${Y(start)}" stroke="#a78bfa" stroke-opacity=".6" stroke-dasharray="4 4"/><text x="${W-P.r}" y="${Y(start)-4}" text-anchor="end">start $100,000</text>
+  <path d="${d}" fill="none" stroke="#22d3ee" stroke-width="2.2" filter="url(#gl)"/>
   <text x="${P.l}" y="${H-6}">${new Date(x0).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</text><text x="${W-P.r}" y="${H-6}" text-anchor="end">${new Date(x1).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</text></svg>`;
 }
 function kpis(d,extra=''){const a=d.account,s=d.stats;return status(d)+`<div class="grid">
