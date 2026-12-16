@@ -16,6 +16,8 @@ module.exports = async (req, res) => {
     else if (job === 'inbox') out = await inbox.processInbox();
     else if (job === 'report') out = await report.sendReport();
     else if (job === 'final') out = await report.sendReport({ final: true });
+    else if (job === 'dryscan') out = await engine.runScan({ dry: true });
+    else if (job === 'preview') out = await report.buildReport();
     else return res.status(400).json({ error: 'unknown job' });
     res.status(200).json({ ok: true, job, out });
   } catch (e) {
