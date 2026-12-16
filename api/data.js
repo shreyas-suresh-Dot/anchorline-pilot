@@ -10,9 +10,9 @@ module.exports = async (req, res) => {
   const view = (req.query && req.query.view) || 'anand';
   const famId = Number((req.query && req.query.family) || 1);
   try {
-    const [acct, positions, hist, trades, sources, costs, rules, clock, logs] = await Promise.all([
+    const [acct, positions, hist, trades, sources, costs, rules, clock, logs, eqSnaps] = await Promise.all([
       A.account(), A.positions(), A.history('1W', '15Min').catch(() => null),
-      db.list('trades'), db.list('sources'), db.list('costs'), R.getRules(), A.clock().catch(() => null), db.list('log')
+      db.list('trades'), db.list('sources'), db.list('costs'), R.getRules(), A.clock().catch(() => null), db.list('log'), db.list('equity')
     ]);
     logs.sort((a, b) => b.ts.localeCompare(a.ts));
     const equity = +acct.equity;
@@ -23,7 +23,13 @@ module.exports = async (req, res) => {
     });
     const wins = closed.filter(t => t.pnl > 0).length;
     const realised = closed.reduce((s, t) => s + t.pnl, 0);
-    const chart = hist && hist.timestamp ? hist.timestamp.map((t, i) => ({ t: t * 1000, v: hist.equity[i] })).filter(p => p.v != null && p.v > 0) : [];
+    let chart = hist && hist.timestamp ? hist.timestamp.map((t, i) => ({ t: t * 1000, v: hist.equity[i] })).filter(p => p.v != null && p.v > 0) : [];
+    // Fall back to the system's own snapshots (one per scan) when the broker's history is still empty.
+    if (chart.length < 2) {
+      chart = eqSnaps.filter(s => s.equity > 0).map(s => ({ t: Date.parse(s.ts), v: s.equity })).sort((a, b) => a.t - b.t);
+      if (chart.length) chart.push({ t: Date.now(), v: +acct.equity });
+      if (chart.length === 1) chart.unshift({ t: chart[0].t - 60e3, v: STARTING });
+    }
     const base = {
       view, as_of: new Date().toISOString(),
       account: { equity, cash: +acct.cash, starting: STARTING, return_pct: (equity / STARTING - 1) * 100, pnl: equity - STARTING, day_change: equity - +acct.last_equity, status: acct.status },
@@ -47,7 +53,8 @@ module.exports = async (req, res) => {
         open: open.map(t => ({ symbol: t.symbol, qty: t.qty, entry_price: t.entry_price, family_value: (t.current_price || t.entry_price) * t.qty * k, unrealized_pct: t.unrealized_pct }))
       });
     }
-    const [emails, reports, eq] = await Promise.all([db.list('emails'), db.list('reports'), db.list('equity')]);
+    const eq = eqSnaps;
+    const [emails, reports] = await Promise.all([db.list('emails'), db.list('reports')]);
     const infra = 0;
     return send(res, {
       ...base, rules,
