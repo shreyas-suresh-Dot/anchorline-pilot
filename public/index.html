@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anchorline Capital - News-Driven Pilot</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14213d;--mut:#5b667a;--line:#e3e7ee;--acc:#0b5d7a;--up:#117a3d;--dn:#b3261e}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}header small{color:#b9c3d6}
+header nav{margin-left:auto;display:flex;gap:6px}
+header a{color:#cfe3ee;text-decoration:none;padding:6px 12px;border-radius:6px;font-size:13px}
+header a.on,header a:hover{background:#ffffff22;color:#fff}
+main{max-width:1100px;margin:18px auto;padding:0 16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:26px;font-weight:700}.up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
+section{margin-top:18px}section>h2{font-size:15px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+th{background:#f0f3f8;color:var(--mut);font-weight:600;font-size:12px}tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;background:#e7eef6;color:var(--acc)}
+.pill.open{background:#fff4d6;color:#8a5a00}.pill.closed{background:#e4f4ea;color:var(--up)}
+a{color:var(--acc)}
+.roles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:30px}
+.role{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;text-decoration:none;color:var(--ink);display:block}
+.role:hover{border-color:var(--acc);box-shadow:0 2px 10px #0b5d7a22}.role b{font-size:17px}.role p{color:var(--mut);margin:6px 0 0}
+select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.note{font-size:12px;color:var(--mut);margin-top:18px}
+svg text{font-size:11px;fill:#5b667a}
+.reason{max-width:420px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Anchorline Capital <small>News-Driven Pilot &middot; paper trading only</small></h1>
+  <nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s);
+const usd=n=>n==null?'-':(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=(n,d=2)=>n==null?'-':(n>0?'+':'')+Number(n).toFixed(d)+'%';
+const cls=n=>n>0?'up':n<0?'dn':'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dt=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST':'-';
+
+function nav(v){ $('#nav').innerHTML=[['karthik','Karthik'],['family','Family'],['anand','Mr Anand']].map(([k,n])=>`<a href="#${k}" class="${v===k?'on':''}">${n}</a>`).join('')+'<a href="#">Switch view</a>'; }
+
+function chart(pts,start){
+  if(!pts||pts.length<2) return '<p class="mut">The chart appears once the market has been open for a few minutes.</p>';
+  const W=1040,H=220,P={l:64,r:12,t:10,b:24};
+  const xs=pts.map(p=>p.t),ys=pts.map(p=>p.v).concat([start]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=(y1-y0)*.15||50;
+  const X=t=>P.l+(t-x0)/(x1-x0||1)*(W-P.l-P.r),Y=v=>P.t+(1-(v-(y0-pad))/((y1+pad)-(y0-pad)))*(H-P.t-P.b);
+  const d=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join('');
+  const ticks=[0,.5,1].map(f=>y0-pad+f*((y1+pad)-(y0-pad)));
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Portfolio value over time">
+  ${ticks.map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e3e7ee"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end">${usd(v).replace('.00','')}</text>`).join('')}
+  <line x1="${P.l}" x2="${W-P.r}" y1="${Y(start)}" y2="${Y(start)}" stroke="#9aa5b8" stroke-dasharray="4 4"/><text x="${W-P.r}" y="${Y(start)-4}" text-anchor="end">start $100,000</text>
+  <path d="${d}" fill="none" stroke="#0b5d7a" stroke-width="2"/>
+  <text x="${P.l}" y="${H-6}">${new Date(x0).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</text><text x="${W-P.r}" y="${H-6}" text-anchor="end">${new Date(x1).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</text></svg>`;
+}
+function kpis(d,extra=''){const a=d.account,s=d.stats;return `<div class="grid">
+ <div class="card"><h3>Portfolio value</h3><div class="big">${usd(a.equity)}</div><div class="${cls(a.pnl)}">${usd(a.pnl)} (${pc(a.return_pct)}) since start</div></div>
+ <div class="card"><h3>Since last close</h3><div class="big ${cls(a.day_change)}">${usd(a.day_change)}</div><div class="mut">Cash ${usd(a.cash)}</div></div>
+ <div class="card"><h3>Completed trades</h3><div class="big">${s.completed} <small class="mut">/ ${s.target} needed</small></div><div class="mut">${s.open} open &middot; win rate ${s.win_rate==null?'-':s.win_rate.toFixed(0)+'%'}</div></div>
+ <div class="card"><h3>Realised P&amp;L</h3><div class="big ${cls(s.realised)}">${usd(s.realised)}</div><div class="mut">${s.wins} wins / ${s.losses} losses</div></div>${extra}</div>
+ <section><h2>Portfolio progress (last week)</h2><div class="card">${chart(d.chart,a.starting)}</div></section>`;}
+
+function home(){ nav(''); $('#app').innerHTML=`<h2 style="margin:24px 0 0">Choose your view</h2><p class="mut">Anchorline Capital pilot dashboard: $100,000 paper portfolio, news-driven, fully automatic.</p>
+<div class="roles">
+<a class="role" href="#karthik"><b>Karthik - Investment head</b><p>Every trade, its reason and news link, source trust, rules in force, emails handled and the daily cost of running the system.</p></a>
+<a class="role" href="#family"><b>Client family</b><p>One family's share of the portfolio: value, profit or loss, and how each trade affected them.</p></a>
+<a class="role" href="#anand"><b>Mr Anand - Owner</b><p>A short summary of how the whole portfolio is doing.</p></a></div>
+<p class="note">Paper trading only. Nothing here is investment advice.</p>`; }
+
+async function load(v,fam){const r=await fetch(`/api/data?view=${v}${fam?'&family='+fam:''}`);const d=await r.json();if(d.error)throw new Error(d.error);return d;}
+
+async function anand(){ const d=await load('anand');
+ $('#app').innerHTML=kpis(d)+`<section class="grid">
+ <div class="card"><h3>Best trade</h3>${d.best?`<b>${esc(d.best.symbol)}</b> <span class="up">${usd(d.best.pnl)} (${pc(d.best.pnl_pct)})</span>`:'<span class="mut">No closed trades yet</span>'}</div>
+ <div class="card"><h3>Worst trade</h3>${d.worst?`<b>${esc(d.worst.symbol)}</b> <span class="dn">${usd(d.worst.pnl)} (${pc(d.worst.pnl_pct)})</span>`:'<span class="mut">No closed trades yet</span>'}</div>
+ <div class="card"><h3>Open positions</h3>${d.open.length?d.open.map(o=>`${esc(o.symbol)} <span class="${cls(o.unrealized_pct)}">${pc(o.unrealized_pct)}</span>`).join(' &middot; '):'<span class="mut">None right now</span>'}</div></section>
+ <p class="note">Updated ${dt(d.as_of)}. The system follows the committee's rules: at most 10% in one stock, every position sold within 3 trading days, every trade backed by a specific news event.</p>`; }
+
+async function family(){ const sel=+(sessionStorage.fam||1); const d=await load('family',sel); const f=d.family;
+ $('#app').innerHTML=`<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><b>${esc(f.name)}</b><span class="mut">Contact: ${esc(f.contact)}</span><span style="margin-left:auto">View family: <select id="fs">${d.families.map(x=>`<option value="${x.id}" ${x.id===f.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></span></div>
+ <div class="grid"><div class="card"><h3>Your share of the portfolio</h3><div class="big">${f.share_pct}%</div><div class="mut">Invested ${usd(f.invested)}</div></div>
+ <div class="card"><h3>Current value</h3><div class="big">${usd(f.value)}</div><div class="${cls(f.pnl)}">${usd(f.pnl)} (${pc(d.account.return_pct)})</div></div>
+ <div class="card"><h3>Realised from closed trades</h3><div class="big ${cls(f.realised)}">${usd(f.realised)}</div><div class="mut">${d.stats.completed} trades closed</div></div></div>
+ <section><h2>Portfolio progress (whole portfolio, last week)</h2><div class="card">${chart(d.chart,d.account.starting)}</div></section>
+ <section><h2>Currently held (your share)</h2><table><tr><th>Stock</th><th>Your value</th><th>Move since bought</th></tr>${d.open.map(o=>`<tr><td>${esc(o.symbol)}</td><td>${usd(o.family_value)}</td><td class="${cls(o.unrealized_pct)}">${pc(o.unrealized_pct)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Nothing held right now.</td></tr>'}</table></section>
+ <section><h2>Closed trades (your share of each result)</h2><table><tr><th>Closed</th><th>Stock</th><th>Why we bought</th><th>Result</th><th>Your share</th></tr>${d.trades.map(t=>`<tr><td>${dt(t.exit_ts)}</td><td><b>${esc(t.symbol)}</b></td><td class="reason">${esc(t.reason||'')}</td><td class="${cls(t.pnl)}">${pc(t.pnl_pct)}</td><td class="${cls(t.family_pnl)}">${usd(t.family_pnl)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">No trades have closed yet.</td></tr>'}</table></section>
+ <p class="note">Families shown are illustrative pilot placeholders. Paper trading only; not investment advice.</p>`;
+ $('#fs').onchange=e=>{sessionStorage.fam=e.target.value;family();}; }
+
+async function karthik(){ const d=await load('karthik'); const todayCost=d.costs.length?d.costs[d.costs.length-1]:null; const tot=d.costs.reduce((s,c)=>s+c.total_usd,0);
+ const r=d.rules;
+ $('#app').innerHTML=kpis(d,`<div class="card"><h3>Cost to run (latest day)</h3><div class="big">$${todayCost?todayCost.total_usd.toFixed(4):'0.0000'}</div><div class="mut">Total $${tot.toFixed(4)} &middot; AI only; hosting/data on free tiers</div></div>`)+`
+ <section><h2>Open positions</h2><table><tr><th>Stock</th><th>Qty</th><th>Entry</th><th>Now</th><th>Move</th><th>Reason &amp; news</th></tr>${d.open.map(t=>`<tr><td><b>${esc(t.symbol)}</b> <span class="pill open">${t.status}</span></td><td>${t.qty}</td><td>${t.entry_price}</td><td>${t.current_price??'-'}</td><td class="${cls(t.unrealized_pct)}">${pc(t.unrealized_pct)}</td><td class="reason">${esc(t.reason)}<br><a href="${esc(t.news_url)}" target="_blank" rel="noopener">${esc(t.headline)}</a></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No open positions.</td></tr>'}</table></section>
+ <section><h2>Every trade (${d.trades.length})</h2><table><tr><th>Opened</th><th>Stock</th><th>Entry &rarr; exit</th><th>Result</th><th>Why (written reason) and news source</th><th>Learning</th></tr>${d.trades.map(t=>`<tr><td>${dt(t.created_ts)}</td><td><b>${esc(t.symbol)}</b> x${t.qty}<br><span class="pill ${t.status==='closed'?'closed':t.status==='open'?'open':''}">${t.status}</span></td><td>${t.entry_price}${t.exit_price?' &rarr; '+t.exit_price:''}<br><small class="mut">${esc(t.exit_reason||'')}</small></td><td class="${cls(t.pnl)}">${t.pnl!=null?usd(t.pnl)+'<br>'+pc(t.pnl_pct):'-'}</td><td class="reason">${esc(t.reason)}<br><small>conf ${t.confidence} &times; trust ${t.source_trust} &middot; ${esc(t.source)}</small><br><a href="${esc(t.news_url)}" target="_blank" rel="noopener">${esc(t.headline)}</a></td><td><small>${esc(t.lesson||'')}</small></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No trades yet.</td></tr>'}</table></section>
+ <section><h2>Source trust (learned from outcomes)</h2><table><tr><th>Source</th><th>Trust weight</th><th>Wins / trades</th><th>Avg result</th></tr>${d.sources.map(s=>`<tr><td>${esc(s.key)}</td><td><b>${s.w}</b></td><td>${s.wins}/${s.n}</td><td class="${cls(s.sum_pnl_pct)}">${pc(s.sum_pnl_pct/s.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No source has a closed trade yet; every source starts at trust 1.0.</td></tr>'}</table></section>
+ <section><h2>Cost of running the system, per day</h2><table><tr><th>Day</th><th>AI calls</th><th>Tokens in / out</th><th>AI cost</th><th>Hosting + data</th><th>Total</th></tr>${d.costs.map(c=>`<tr><td>${c.day}</td><td>${c.calls}</td><td>${c.in_tokens.toLocaleString()} / ${c.out_tokens.toLocaleString()}</td><td>$${c.usd.toFixed(4)}</td><td>$0.00 (free tiers)</td><td><b>$${c.total_usd.toFixed(4)}</b></td></tr>`).join('')||'<tr><td colspan="6" class="mut">No AI calls yet.</td></tr>'}</table><p class="note">AI cost is an estimate from list prices (${esc(d.costs.length?d.costs[d.costs.length-1].model:'gemini')}).</p></section>
+ <section><h2>Rules in force</h2><div class="card">Max ${r.max_position_pct}% per stock (committee cap 10%) &middot; sell within ${r.hold_days} trading day(s) (committee cap 3) &middot; take-profit ${r.take_profit_pct}% &middot; stop ${r.stop_loss_pct}% &middot; cash reserve ${r.cash_reserve_pct}% &middot; min confidence ${r.min_confidence}${r.paused?' &middot; <b class="dn">BUYING PAUSED</b>':''}${r.blocked_symbols.length?'<br>Blocked: '+esc(r.blocked_symbols.join(', ')):''}${r.extra_instructions.length?'<br>Standing instructions: '+esc(r.extra_instructions.join(' | ')):''}</div></section>
+ <section><h2>Emails handled</h2><table><tr><th>Received</th><th>From</th><th>Subject</th><th>Outcome</th></tr>${d.emails.map(e=>`<tr><td>${dt(e.received)}</td><td>${esc(e.from)}</td><td>${esc(e.subject)}</td><td>${esc(e.status)}${e.applied&&e.applied.length?'<br><small>'+esc(e.applied.join('; '))+'</small>':''}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No emails yet.</td></tr>'}</table></section>
+ <section><h2>System log (latest checks)</h2><table><tr><th>Time</th><th>Kind</th><th>What happened / why nothing happened</th></tr>${d.logs.map(l=>`<tr><td>${dt(l.ts)}</td><td>${esc(l.kind)}</td><td>${(l.actions||[]).map(a=>`<b>${esc(a.type)} ${esc(a.symbol)}</b>`).join(', ')} ${esc(l.quiet_reason||'')} <small class="mut">${esc((l.notes||[]).join(' '))}</small></td></tr>`).join('')}</table></section>
+ <p class="note">Updated ${dt(d.as_of)} &middot; reports sent: ${d.reports.length}. Paper trading only; not investment advice.</p>`; }
+
+async function route(){ const v=location.hash.slice(1); nav(v);
+ try{ if(v==='karthik') await karthik(); else if(v==='family') await family(); else if(v==='anand') await anand(); else home(); }
+ catch(e){ $('#app').innerHTML=`<div class="card"><b>Could not load data</b><p class="mut">${esc(e.message)}</p></div>`; } }
+addEventListener('hashchange',route); route(); setInterval(()=>{ if(location.hash.length>1) route(); },60000);
+</script>
+</body>
+</html>
