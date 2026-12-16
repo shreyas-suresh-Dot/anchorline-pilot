@@ -36,7 +36,11 @@ module.exports = async (req, res) => {
       stats: { completed: closed.length, open: open.length, wins, losses: closed.length - wins, win_rate: closed.length ? wins / closed.length * 100 : null, realised, target: 20 },
       chart,
       market: clock ? { is_open: clock.is_open, next_open: clock.next_open, next_close: clock.next_close } : null,
-      last_check: logs.length ? logs[0].ts : null, paused: !!rules.paused
+      last_check: logs.length ? logs[0].ts : null, paused: !!rules.paused,
+      exposure: {
+        positions: positions.map(p => ({ symbol: p.symbol, pct: +p.market_value / equity * 100 })).sort((a, b) => b.pct - a.pct),
+        cash_pct: +acct.cash / equity * 100, cap_pct: rules.max_position_pct, hard_cap_pct: R.HARD.max_position_pct, reserve_pct: rules.cash_reserve_pct
+      }
     };
     const slim = t => ({ id: t._id, symbol: t.symbol, qty: t.qty, status: t.status, entry_ts: t.entry_ts, entry_price: t.entry_price, exit_ts: t.exit_ts, exit_price: t.exit_price, pnl: t.pnl, pnl_pct: t.pnl_pct, exit_reason: t.exit_reason });
     if (view === 'anand') {
@@ -54,7 +58,7 @@ module.exports = async (req, res) => {
       });
     }
     const eq = eqSnaps;
-    const [emails, reports] = await Promise.all([db.list('emails'), db.list('reports')]);
+    const [emails, reports, rulechanges] = await Promise.all([db.list('emails'), db.list('reports'), db.list('rulechanges')]);
     const infra = 0;
     return send(res, {
       ...base, rules,
@@ -64,6 +68,7 @@ module.exports = async (req, res) => {
       logs: logs.slice(0, 40).map(l => ({ ts: l.ts, kind: l.kind, notes: l.notes, quiet_reason: l.quiet_reason, actions: l.actions, equity: l.equity, error: l.error, news_considered: l.news_considered })),
       emails: emails.sort((a, b) => (b.received || '').localeCompare(a.received || '')).slice(0, 30).map(e => ({ from: e.from, subject: e.subject, received: e.received, status: e.status, intent: e.intent, applied: e.applied, rejected: e.rejected, reply: e.reply })),
       reports: reports.sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 10),
+      rulechanges: rulechanges.sort((a, b) => b.ts.localeCompare(a.ts)),
       equity_points: eq.length
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
